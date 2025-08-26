@@ -42,6 +42,7 @@ def validate_config():
 IMMICH_API_URL = os.getenv("IMMICH_API_URL", "http://your-immich-instance.ltd/api")
 IMMICH_API_KEY = os.getenv("IMMICH_API_KEY")
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+TELEGRAM_API_URL = os.getenv("TELEGRAM_API_URL")
 
 allowed_user_ids = os.getenv("ALLOWED_USER_IDS")
 if not allowed_user_ids:
@@ -323,7 +324,16 @@ def main():
         )
         logging.getLogger("httpx").setLevel(logging.WARNING)
 
-        application = Application.builder().token(TELEGRAM_BOT_TOKEN).build()
+        builder = Application.builder().token(TELEGRAM_BOT_TOKEN)
+
+        if TELEGRAM_API_URL:
+            logger.info(f"Using local Telegram Bot API server at {TELEGRAM_API_URL}")
+            builder.base_url(f"{TELEGRAM_API_URL.rstrip('/')}/bot")
+            builder.base_file_url(f"{TELEGRAM_API_URL.rstrip('/')}/file/bot")
+        else:
+            logger.info("Using official Telegram Bot API server.")
+
+        application = builder.build()
 
         application.add_handler(CommandHandler("start", start))
         application.add_handler(CommandHandler("help", help_command))
